@@ -1,28 +1,41 @@
-pool: DevOps-GitHub-readyness-org-pool
+
 trigger: none
+
+pool:
+  name: Default
+  demands:
+    - Agent.Name -equals nextops-agent-01
 
 stages:
   - stage: BuildStage
+    displayName: 'NextOps Build Stage'
+
     jobs:
       - job: BuildJob
-        displayName: Build Job
+        displayName: 'Build NextOps Dashboard'
+
         steps:
-        - task: Npm@1
-          displayName: NPM install
-          inputs:
-            command: 'install'
-            workingDir: '$(Build.SourcesDirectory)'
+          - task: NodeTool@0
+            displayName: 'Install Node.js 22'
+            inputs:
+              versionSpec: '22.x'
 
-        - task: Npm@1
-          displayName: NPM Run Build
-          inputs:
-            command: 'custom'
-            workingDir: '$(Build.SourcesDirectory)'
-            customCommand: 'run build'
+          - script: |
+              node --version
+              npm --version
+            displayName: 'Check Node and NPM'
 
-        - task: PublishBuildArtifacts@1
-          displayName: Artifact Publish
-          inputs:
-            PathtoPublish: '$(Build.SourcesDirectory)/dist'
-            ArtifactName: 'nextops frontend'
-            publishLocation: 'Container'
+          - script: |
+              npm ci
+            displayName: 'Install Dependencies'
+
+          - script: |
+              npm run build
+            displayName: 'Build React Application'
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Build Artifact'
+            inputs:
+              PathtoPublish: '$(Build.SourcesDirectory)/dist'
+              ArtifactName: 'nextops-frontend'
+              publishLocation: 'Container'
