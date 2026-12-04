@@ -67,7 +67,7 @@ stages:
           - task: CopyFilesOverSSH@0
             displayName: 'Deploy Frontend to Azure VM'
             inputs:
-              sshEndpoint: 'amit-ssh'
+              sshEndpoint: 'nextops-vm-ssh'
               sourceFolder: '$(Pipeline.Workspace)/nextops-frontend'
               contents: '**'
               targetFolder: '/var/www/html'
