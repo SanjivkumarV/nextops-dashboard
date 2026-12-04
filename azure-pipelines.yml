@@ -7,6 +7,10 @@ pool:
     - Agent.Name -equals nextops-agent-01
 
 stages:
+
+  # ==========================
+  # CI - BUILD STAGE
+  # ==========================
   - stage: BuildStage
     displayName: 'NextOps Build Stage'
 
@@ -15,10 +19,10 @@ stages:
         displayName: 'Build NextOps Dashboard'
 
         steps:
-          - task: NodeTool@0
+          - task: UseNode@1
             displayName: 'Install Node.js 22'
             inputs:
-              versionSpec: '22.x'
+              version: '22.x'
 
           - script: |
               node --version
@@ -39,3 +43,32 @@ stages:
               PathtoPublish: '$(Build.SourcesDirectory)/dist'
               ArtifactName: 'nextops-frontend'
               publishLocation: 'Container'
+
+  # ==========================
+  # CD - DEPLOY STAGE
+  # ==========================
+  - stage: DeployStage
+    displayName: 'NextOps Deployment Stage'
+    dependsOn: BuildStage
+
+    jobs:
+      - job: DeployJob
+        displayName: 'Deploy to Azure VM'
+
+        steps:
+          - task: DownloadBuildArtifacts@1
+            displayName: 'Download Build Artifact'
+            inputs:
+              buildType: 'current'
+              downloadType: 'single'
+              artifactName: 'nextops-frontend'
+              downloadPath: '$(Pipeline.Workspace)'
+
+          - task: CopyFilesOverSSH@0
+            displayName: 'Deploy Frontend to Azure VM'
+            inputs:
+              sshEndpoint: 'amit-ssh'
+              sourceFolder: '$(Pipeline.Workspace)/nextops-frontend'
+              contents: '**'
+              targetFolder: '/var/www/html'
+              readyTimeout: '20000'
