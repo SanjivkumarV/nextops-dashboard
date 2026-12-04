@@ -1,57 +1,28 @@
-trigger:
-  - main
-
-pool:
-  vmImage: ubuntu-latest
-
-variables:
-  vmIp: '20.235.31.142'       # Apne VM ka Public IP yahan likhen
-  vmUser: 'azureuser'       # Jaise azureuser ya ubuntu
-  remoteDir: '/var/www/nextops-dashboard'
+pool: NextOps
+trigger: none
 
 stages:
-  - stage: Build
-    displayName: 'Build Next.js / Frontend App'
+  - stage: BuildStage
     jobs:
       - job: BuildJob
+        displayName: Build Job
         steps:
-          - task: UseNode@1
-            displayName: 'Install Node.js'
-            inputs:
-              versionSpec: '20.x'
+        - task: Npm@1
+          displayName: NPM install
+          inputs:
+            command: 'install'
+            workingDir: '$(Build.SourcesDirectory)'
 
-          - script: |
-              npm ci
-              npm run build
-            displayName: 'Install dependencies and build'
+        - task: Npm@1
+          displayName: NPM Run Build
+          inputs:
+            command: 'custom'
+            workingDir: '$(Build.SourcesDirectory)'
+            customCommand: 'run build'
 
-          - task: PublishPipelineArtifact@1
-            displayName: 'Publish Build Artifact'
-            inputs:
-              targetPath: '$(System.DefaultWorkingDirectory)'
-              artifact: 'nextops-build'
-              publishLocation: 'pipeline'
-
-  - stage: Deploy
-    displayName: 'Deploy to VM IP'
-    dependsOn: Build
-    jobs:
-      - job: DeployJob
-        steps:
-          - task: DownloadPipelineArtifact@2
-            displayName: 'Download Build Artifact'
-            inputs:
-              buildType: 'current'
-              artifactName: 'nextops-build'
-              targetPath: '$(Pipeline.Workspace)/drop'
-
-          - script: |
-              mkdir -p ~/.ssh
-              echo "$(SSH_PRIVATE_KEY)" > ~/.ssh/id_rsa
-              chmod 600 ~/.ssh/id_rsa
-              ssh -o StrictHostKeyChecking=no $(vmUser)@$(vmIp) "sudo mkdir -p $(remoteDir)"
-              scp -o StrictHostKeyChecking=no -r $(Pipeline.Workspace)/drop/* $(vmUser)@$(vmIp):/tmp/nextops-drop/
-              ssh -o StrictHostKeyChecking=no $(vmUser)@$(vmIp) "sudo rsync -av --delete /tmp/nextops-drop/ $(remoteDir)/ && sudo systemctl reload nginx"
-            displayName: 'Copy files to VM and reload Nginx'
-            env:
-              SSH_PRIVATE_KEY: $(SSH_PRIVATE_KEY)
+        - task: PublishBuildArtifacts@1
+          displayName: Artifact Publish
+          inputs:
+            PathtoPublish: '$(Build.SourcesDirectory)/dist'
+            ArtifactName: 'nextops frontend'
+            publishLocation: 'Container'
