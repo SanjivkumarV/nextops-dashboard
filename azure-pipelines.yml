@@ -1,4 +1,4 @@
-pool: NextOps
+pool: DevOps-GitHub-readyness-org-pool
 trigger: none
 
 stages:
