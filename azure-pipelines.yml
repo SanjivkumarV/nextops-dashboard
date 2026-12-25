@@ -58,7 +58,7 @@ stages:
         set -e
         echo "Deploying NextOps Dashboard..."
 
-        rsync -rltv --no-owner --no-group --delete \
+        rsync -rlv --no-owner --no-group --no-times --delete \
           --chmod=Du=rwx,Dg=rwx,Do=rx,Fu=rw,Fg=rw,Fo=r \
           "$(Pipeline.Workspace)/nextops-frontend/" \
           "/var/www/html/"
