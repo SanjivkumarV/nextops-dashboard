@@ -10,17 +10,11 @@ pool:
     - Agent.Name -equals nextops-vm-agent-01
 
 stages:
-
-# ==========================
-# CI - BUILD STAGE
-# ==========================
 - stage: BuildStage
   displayName: 'NextOps Build Stage'
-
   jobs:
   - job: BuildJob
     displayName: 'Build NextOps Dashboard'
-
     steps:
     - task: NodeTool@0
       displayName: 'Install Node.js 22'
@@ -45,17 +39,12 @@ stages:
         ArtifactName: 'nextops-frontend'
         publishLocation: 'Container'
 
-# ==========================
-# CD - DEPLOY STAGE
-# ==========================
 - stage: DeployStage
   displayName: 'NextOps Deployment Stage'
   dependsOn: BuildStage
-
   jobs:
   - job: DeployJob
     displayName: 'Deploy to Nginx'
-
     steps:
     - task: DownloadBuildArtifacts@1
       displayName: 'Download Build Artifact'
@@ -67,15 +56,13 @@ stages:
 
     - script: |
         set -e
-
         echo "Deploying NextOps Dashboard..."
 
-        rsync -av --delete \
+        rsync -rltv --no-owner --no-group --delete \
           --chmod=Du=rwx,Dg=rwx,Do=rx,Fu=rw,Fg=rw,Fo=r \
           "$(Pipeline.Workspace)/nextops-frontend/" \
           "/var/www/html/"
 
         echo "Deployment completed successfully!"
         ls -lah /var/www/html/
-
       displayName: 'Deploy Frontend to Nginx'
