@@ -1,74 +1,81 @@
 
-trigger: none
+trigger:
+  branches:
+    include:
+      - main
 
 pool:
-  name: Default
+  name: Project1-SelfHosted
   demands:
-    - Agent.Name -equals nextops-agent-01
+    - Agent.Name -equals nextops-vm-agent-01
 
 stages:
 
-  # ==========================
-  # CI - BUILD STAGE
-  # ==========================
-  - stage: BuildStage
-    displayName: 'NextOps Build Stage'
+# ==========================
+# CI - BUILD STAGE
+# ==========================
+- stage: BuildStage
+  displayName: 'NextOps Build Stage'
 
-    jobs:
-      - job: BuildJob
-        displayName: 'Build NextOps Dashboard'
+  jobs:
+  - job: BuildJob
+    displayName: 'Build NextOps Dashboard'
 
-        steps:
-          - task: UseNode@1
-            displayName: 'Install Node.js 22'
-            inputs:
-              version: '22.x'
+    steps:
+    - task: NodeTool@0
+      displayName: 'Install Node.js 22'
+      inputs:
+        versionSpec: '22.x'
 
-          - script: |
-              node --version
-              npm --version
-            displayName: 'Check Node and NPM'
+    - script: |
+        node --version
+        npm --version
+      displayName: 'Check Node and NPM'
 
-          - script: |
-              npm ci
-            displayName: 'Install Dependencies'
+    - script: npm ci
+      displayName: 'Install Dependencies'
 
-          - script: |
-              npm run build
-            displayName: 'Build React Application'
+    - script: npm run build
+      displayName: 'Build React Application'
 
-          - task: PublishBuildArtifacts@1
-            displayName: 'Publish Build Artifact'
-            inputs:
-              PathtoPublish: '$(Build.SourcesDirectory)/dist'
-              ArtifactName: 'nextops-frontend'
-              publishLocation: 'Container'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Build Artifact'
+      inputs:
+        PathtoPublish: '$(Build.SourcesDirectory)/dist'
+        ArtifactName: 'nextops-frontend'
+        publishLocation: 'Container'
 
-  # ==========================
-  # CD - DEPLOY STAGE
-  # ==========================
-  - stage: DeployStage
-    displayName: 'NextOps Deployment Stage'
-    dependsOn: BuildStage
+# ==========================
+# CD - DEPLOY STAGE
+# ==========================
+- stage: DeployStage
+  displayName: 'NextOps Deployment Stage'
+  dependsOn: BuildStage
 
-    jobs:
-      - job: DeployJob
-        displayName: 'Deploy to Azure VM'
+  jobs:
+  - job: DeployJob
+    displayName: 'Deploy to Nginx'
 
-        steps:
-          - task: DownloadBuildArtifacts@1
-            displayName: 'Download Build Artifact'
-            inputs:
-              buildType: 'current'
-              downloadType: 'single'
-              artifactName: 'nextops-frontend'
-              downloadPath: '$(Pipeline.Workspace)'
+    steps:
+    - task: DownloadBuildArtifacts@1
+      displayName: 'Download Build Artifact'
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'nextops-frontend'
+        downloadPath: '$(Pipeline.Workspace)'
 
-          - task: CopyFilesOverSSH@0
-            displayName: 'Deploy Frontend to Azure VM'
-            inputs:
-              sshEndpoint: 'nextops-vm-ssh'
-              sourceFolder: '$(Pipeline.Workspace)/nextops-frontend'
-              contents: '**'
-              targetFolder: '/var/www/html'
-              readyTimeout: '20000'
+    - script: |
+        set -e
+
+        echo "Deploying NextOps Dashboard..."
+
+        rsync -av --delete \
+          --chmod=Du=rwx,Dg=rwx,Do=rx,Fu=rw,Fg=rw,Fo=r \
+          "$(Pipeline.Workspace)/nextops-frontend/" \
+          "/var/www/html/"
+
+        echo "Deployment completed successfully!"
+        ls -lah /var/www/html/
+
+      displayName: 'Deploy Frontend to Nginx'
