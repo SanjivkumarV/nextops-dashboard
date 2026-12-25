@@ -81,6 +81,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
               <span className="text-[10.5px] font-medium text-slate-500 font-mono tracking-wide mt-0.5">
                 AI-Powered Telemetry &bull; High-Fidelity Digital Twin
+                <span className="text-[10px] font-bold text-blue-600 mt-1">
+  CI/CD Auto Deployment Test - v2
+</span>
               </span>
             </div>
           </div>
